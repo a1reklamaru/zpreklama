@@ -1,0 +1,544 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ЗП отдела рекламы: динамика клиентов и дохода</title>
+  <style>
+    :root {
+      --bg: #f6f7f9;
+      --panel: #ffffff;
+      --text: #1f2933;
+      --muted: #667085;
+      --line: #dde3ea;
+      --accent: #0f766e;
+      --accent-2: #b45309;
+      --accent-3: #2563eb;
+      --accent-4: #7c3aed;
+      --good: #15803d;
+      --shadow: 0 18px 45px rgba(31, 41, 51, .08);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-width: 320px;
+      background: var(--bg);
+      color: var(--text);
+      font-family: Inter, "Segoe UI", Arial, sans-serif;
+    }
+
+    .shell {
+      width: min(1360px, calc(100% - 32px));
+      margin: 0 auto;
+      padding: 28px 0 48px;
+    }
+
+    header {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 20px;
+      align-items: end;
+      margin-bottom: 22px;
+    }
+
+    h1 {
+      margin: 0 0 8px;
+      font-size: clamp(28px, 4vw, 46px);
+      line-height: 1;
+      letter-spacing: 0;
+    }
+
+    .subtitle {
+      margin: 0;
+      max-width: 820px;
+      color: var(--muted);
+      font-size: 15px;
+      line-height: 1.55;
+    }
+
+    .controls {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    button, select {
+      height: 40px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--panel);
+      color: var(--text);
+      font: inherit;
+    }
+
+    button {
+      padding: 0 14px;
+      cursor: pointer;
+    }
+
+    button.active {
+      border-color: var(--accent);
+      background: var(--accent);
+      color: white;
+    }
+
+    select {
+      min-width: 176px;
+      padding: 0 34px 0 12px;
+    }
+
+    .kpis {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(180px, 1fr));
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      box-shadow: var(--shadow);
+    }
+
+    .kpi {
+      padding: 16px;
+      min-height: 112px;
+    }
+
+    .kpi span {
+      display: block;
+      color: var(--muted);
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: .06em;
+    }
+
+    .kpi strong {
+      display: block;
+      margin-top: 10px;
+      font-size: clamp(22px, 2.8vw, 34px);
+      line-height: 1;
+      letter-spacing: 0;
+      white-space: nowrap;
+    }
+
+    .kpi small {
+      display: block;
+      margin-top: 10px;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.35;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+
+    .wide { grid-column: 1 / -1; }
+    .hidden { display: none; }
+
+    .panel {
+      padding: 18px;
+      overflow: hidden;
+    }
+
+    .panel-head {
+      display: flex;
+      justify-content: space-between;
+      gap: 16px;
+      align-items: start;
+      margin-bottom: 10px;
+    }
+
+    h2 {
+      margin: 0;
+      font-size: 18px;
+      line-height: 1.25;
+      letter-spacing: 0;
+    }
+
+    .hint {
+      margin: 4px 0 0;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.35;
+    }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      gap: 10px;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .legend i {
+      display: inline-block;
+      width: 9px;
+      height: 9px;
+      margin-right: 5px;
+      border-radius: 50%;
+    }
+
+    svg {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    .axis { stroke: #d5dce5; stroke-width: 1; }
+    .gridline { stroke: #edf1f5; stroke-width: 1; }
+    .label { fill: var(--muted); font-size: 11px; }
+    .point-label { fill: var(--text); font-size: 12px; font-weight: 700; }
+    .chart-line { fill: none; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+    .dot { stroke: #fff; stroke-width: 2; }
+
+    .bars {
+      display: grid;
+      gap: 12px;
+      margin-top: 14px;
+    }
+
+    .bar-row {
+      display: grid;
+      grid-template-columns: 128px 1fr 92px;
+      gap: 12px;
+      align-items: center;
+      font-size: 13px;
+    }
+
+    .track {
+      height: 10px;
+      border-radius: 999px;
+      background: #edf1f5;
+      overflow: hidden;
+    }
+
+    .fill {
+      height: 100%;
+      border-radius: 999px;
+      background: var(--accent);
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 780px;
+      background: var(--panel);
+    }
+
+    th, td {
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--line);
+      text-align: right;
+      font-size: 13px;
+      white-space: nowrap;
+    }
+
+    th:first-child, td:first-child { text-align: left; }
+    tbody tr:last-child td { border-bottom: 0; }
+    th {
+      color: var(--muted);
+      font-weight: 600;
+      background: #f9fafb;
+    }
+
+    .positive { color: var(--good); }
+    .negative { color: #b91c1c; }
+
+    footer {
+      margin-top: 18px;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.5;
+    }
+
+    @media (max-width: 980px) {
+      header, .grid { grid-template-columns: 1fr; }
+      .controls { justify-content: flex-start; }
+      .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+
+    @media (max-width: 620px) {
+      .shell { width: min(100% - 20px, 1360px); padding-top: 18px; }
+      .kpis { grid-template-columns: 1fr; }
+      .panel { padding: 14px; }
+      .panel-head { display: block; }
+      .legend { justify-content: flex-start; margin-top: 10px; }
+      .bar-row { grid-template-columns: 92px 1fr 70px; gap: 8px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <header>
+      <div>
+        <h1>ЗП отдела рекламы</h1>
+        <p class="subtitle">Динамика количества клиентов, дохода от ведения/разработок и выплат по менеджерам. Данные взяты из месячных листов Google Sheets, период: январь 2024 - апрель 2026.</p>
+      </div>
+      <div class="controls" aria-label="Фильтры">
+        <button type="button" data-year="all" class="active">Все годы</button>
+        <button type="button" data-year="2024">2024</button>
+        <button type="button" data-year="2025">2025</button>
+        <button type="button" data-year="2026">2026</button>
+        <select id="monthSelect" aria-label="Выбор месяца"></select>
+      </div>
+    </header>
+
+    <section class="kpis" id="kpis"></section>
+
+    <section class="grid">
+      <article class="card panel">
+        <div class="panel-head">
+          <div>
+            <h2>Клиенты по месяцам</h2>
+            <p class="hint">Общее количество ведений/разработок.</p>
+          </div>
+          <div class="legend"><span><i style="background:var(--accent)"></i>Клиенты</span></div>
+        </div>
+        <div id="clientsChart"></div>
+      </article>
+
+      <article class="card panel">
+        <div class="panel-head">
+          <div>
+            <h2>Доход агентства</h2>
+            <p class="hint">Сумма, которую клиенты оплатили в агентство.</p>
+          </div>
+          <div class="legend"><span><i style="background:var(--accent-2)"></i>Доход</span></div>
+        </div>
+        <div id="revenueChart"></div>
+      </article>
+
+      <article class="card panel wide">
+        <div class="panel-head">
+          <div>
+            <h2>Разбивка по менеджерам</h2>
+            <p class="hint" id="selectedHint"></p>
+          </div>
+          <div class="legend" id="peopleLegend"></div>
+        </div>
+        <div class="grid">
+          <div>
+            <h2>Клиенты</h2>
+            <div class="bars" id="clientBars"></div>
+          </div>
+          <div>
+            <h2>Доход</h2>
+            <div class="bars" id="revenueBars"></div>
+          </div>
+        </div>
+      </article>
+
+      <article class="card panel wide" id="monthlyTable">
+        <div class="panel-head">
+          <div>
+            <h2>Месячная таблица</h2>
+            <p class="hint">Для контроля ЗП: база, налог, 30%, авансы, вычеты, итог и остаток к выплате.</p>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Сотрудник</th>
+                <th>Клиенты</th>
+                <th>Доход</th>
+                <th>30%</th>
+                <th>База</th>
+                <th>Налог</th>
+                <th>Другое</th>
+                <th>Аванс/банк</th>
+                <th>Вычет</th>
+                <th>Итого</th>
+                <th>Остаток к выплате</th>
+              </tr>
+            </thead>
+            <tbody id="detailRows"></tbody>
+          </table>
+        </div>
+      </article>
+    </section>
+
+    <footer>Данные до января 2024 не включены в дашборд, чтобы динамика строилась только по актуальному периоду учета.</footer>
+  </main>
+
+  <script>
+    const DATA = [
+      {y:2024,m:1,l:"Январь 2024",p:[["И. Кириллов",13,126000,37800,17000,6500,0,0,1500,85699,84199],["А. Плаксина",23,244500,73350,17000,0,0,31087.4,1500,90350,57762.6],["А. Давыдов",17,165800,49740,17000,6500,0,20000,1000,74240,53240]]},
+      {y:2024,m:2,l:"Февраль 2024",p:[["И. Кириллов",15,196650,58995,17000,7000,0,0,2500,101155,98655],["А. Плаксина",23,215650,64695,17000,0,0,42571.4,500,81695,38623.6],["А. Давыдов",21,217600,65280,17000,7000,0,20000,2000,90280,68280]]},
+      {y:2024,m:3,l:"Март 2024",p:[["И. Кириллов",18,230800,69240,17000,7000,0,0,1500,115625,114125],["А. Плаксина",28,306150,91845,17000,0,0,36828.4,1000,108845,71016.6],["А. Давыдов",19,193700,58110,17000,7000,0,20000,1500,83110,61610]]},
+      {y:2024,m:4,l:"Апрель 2024",p:[["И. Кириллов",20,194600,58380,17000,7000,19928,0,0,123944,123944],["А. Плаксина",24,259150,77745,8904.76,0,0,19291.11,34521.43,86649.76,32837.22],["А. Давыдов",16,154200,46260,17000,7000,14592,20000,0,85852,65852]]},
+      {y:2024,m:5,l:"Май 2024",p:[["И. Кириллов",11,159800,47940,17000,7000,0,0,0,95633,95633],["А. Плаксина",23,246500,73950,17000,0,0,36829.4,0,90950,54120.6],["А. Давыдов",14,156450,46935,17000,7000,0,20000,0,72635,52635],["А. Сахибова",8,72500,21750,17000,7000,0,20000,0,46750,26750]]},
+      {y:2024,m:6,l:"Июнь 2024",p:[["И. Кириллов",12,74125,22237.5,8500,3500,8100,0,500,65753.5,65253.5],["А. Плаксина",22,231150,69345,17000,0,10530,36829.4,500,96875,59545.6],["А. Давыдов",15,185300,55590,17000,7000,8122.5,20000,500,88712.5,68212.5],["А. Сахибова",10,100400,30120,17000,0,4275,33480,500,52395,18415]]},
+      {y:2024,m:7,l:"Июль 2024",p:[["И. Кириллов",12,86817,26045.1,9608,3956,0,0,500,63584.1,63084.1],["А. Плаксина",21,228150,68445,17000,0,9156.52,36828.4,500,94601.52,57273.12],["А. Давыдов",17,193850,58155,17000,7000,7656,25000,500,90811,65311],["А. Сахибова",11,112900,33870,17000,0,3717.39,33481,0,55587.39,22106.39]]},
+      {y:2024,m:8,l:"Август 2024",p:[["И. Кириллов",12,167800,50340,17000,7000,7557,0,0,111235,111235],["А. Плаксина",22,199150,59745,17000,0,14512.5,36829.4,0,91257.5,54428.1],["А. Давыдов",15,58088.63,17426.59,5409,2227.27,0,0,0,25062.86,25062.86],["А. Сахибова",8,78200,23460,17000,0,14608.69,33481,0,56068.69,22587.69]]},
+      {y:2024,m:9,l:"Сентябрь 2024",p:[["И. Кириллов",15,232828.57,69848.57,17000,7000,0,0,0,127800.57,127800.57],["А. Плаксина",21,146476,43942.8,8904.76,0,0,19292.1,0,52847.56,33555.46],["А. Давыдов",15,245904.76,73771.43,17000,7000,0,20000,0,98771.43,78771.43],["А. Сахибова",8,107940.47,32382.14,17000,0,0,33481,0,50382.14,16901.14]]},
+      {y:2024,m:10,l:"Октябрь 2024",p:[["И. Кириллов",14,206900,62070,17000,7000,0,0,0,130802,130802],["А. Плаксина",23,249000,74700,17000,0,0,36829.4,0,91700,54870.6],["А. Давыдов",22,315000,94500,17000,7000,0,20000,0,120200,100200],["А. Сахибова",15,182500,54750,17000,0,0,33481,0,73310,39829]]},
+      {y:2024,m:11,l:"Ноябрь 2024",p:[["И. Кириллов",17,229000,68700,17000,7000,0,0,500,133869,133369],["А. Плаксина",21,187000,56100,17000,0,0,36828.4,500,73100,35771.6],["А. Давыдов",13,155500,46650,17000,7000,0,20000,500,71650,51150],["А. Сахибова",9,107500,32250,17000,0,0,35155.2,500,51335,15679.8]]},
+      {y:2024,m:12,l:"Декабрь 2024",p:[["И. Кириллов",7,155112,46533.6,17000,7000,1755,0,0,100290.6,100290.6],["А. Плаксина",15,204404,61321.2,17000,0,0,36829.4,0,78321.2,41491.8],["А. Давыдов",12,167357,50207.1,17000,7000,0,20000,0,75207.1,55207.1],["А. Сахибова",8,22023.7,6607.11,4047.62,0,680,8370,0,12334.73,3964.73]]},
+      {y:2025,m:1,l:"Январь 2025",p:[["И. Кириллов",9,156723.53,47017.06,17000,7000,54229,0,2100,150100.06,148000.06],["А. Плаксина",19,207235.29,62170.59,17000,0,0,28637.16,2100,79170.59,48433.43],["А. Давыдов",19,241558.82,72467.65,17000,7000,0,20000,1400,97467.65,76067.65],["А. Сахибова",7,68382.35,20514.71,15000,0,0,0,2100,36514.71,34414.71]]},
+      {y:2025,m:2,l:"Февраль 2025",p:[["И. Кириллов",10,166400,49920,17000,7000,0,0,2000,94116,92116],["А. Плаксина",17,237000,71100,17000,0,0,28637,700,88100,58763],["А. Давыдов",15,129375,38812.5,12750,5250,0,0,2200,57812.5,55612.5],["А. Сахибова",6,77125,23137.5,17000,0,0,40998,700,41137.5,-560.5]]},
+      {y:2025,m:3,l:"Март 2025",p:[["И. Кириллов",10,166471,49941.3,17000,7000,0,0,2100,94407.3,92307.3],["А. Плаксина",17,171904,51571.2,17000,0,0,27273.57,1400,69671.2,40997.63],["А. Давыдов",18,190214,57064.2,17000,7000,0,20000,2100,83194.2,61094.2],["А. Сахибова",8,98690,29607,17000,0,0,40998,2100,47607,4509]]},
+      {y:2025,m:4,l:"Апрель 2025",p:[["И. Кириллов",8,185536,55660.8,17000,7000,0,0,0,100734.8,100734.8],["А. Плаксина",16,80181.81,24054.54,6181.81,0,0,10413.45,0,30236.35,19822.9],["А. Давыдов",16,255090.9,76527.27,17000,7000,0,20000,0,101527.27,81527.27],["А. Сахибова",9,137090.9,41127.27,17000,0,0,40998,0,59127.27,18129.27]]},
+      {y:2025,m:5,l:"Май 2025",p:[["И. Кириллов",8,134900,40470,17000,7000,0,0,0,86041,86041],["А. Плаксина",13,145000,43500,17000,0,0,28637,0,60500,31863],["А. Давыдов",14,186500,55950,17000,7000,0,20000,0,80950,60950],["А. Сахибова",9,112000,33600,17000,0,0,42950,0,51600,8650]]},
+      {y:2025,m:6,l:"Июнь 2025",p:[["И. Кириллов",7,155023.8,46507.14,16190.47,6666.66,0,0,700,89073.27,88373.27],["А. Плаксина",14,185285.7,55585.71,17000,0,0,28637,700,72585.71,43248.71],["А. Давыдов",13,44857.13,13457.14,4857.14,2000,0,0,700,21314.28,20614.28],["А. Сахибова",7,108928.57,32678.57,17000,0,0,42950,700,50678.57,7028.57]]},
+      {y:2025,m:7,l:"Июль 2025",p:[["И. Кириллов",6,0,0,0,0,0,0,700,20103,19403],["А. Плаксина",16,197500,59250,17000,0,0,28637,700,76250,46913],["А. Давыдов",15,262000,78600,17000,7000,15000,20000,700,118600,97900],["А. Сахибова",7,140522,42156.6,17000,0,0,42950,0,60156.6,17206.6]]},
+      {y:2025,m:8,l:"Август 2025",p:[["И. Кириллов",11,163595.24,49078.57,16190.47,6666.66,0,0,0,82515.7,82515.7],["А. Плаксина",16,158642.85,47592.86,17000,0,0,28637,0,64592.86,35955.86],["А. Давыдов",15,188500,56550,17000,7000,12000,25000,0,93550,68550]]},
+      {y:2025,m:9,l:"Сентябрь 2025",p:[["И. Кириллов",14,200250,60075,17000,7000,0,0,0,109847,109847],["А. Плаксина",23,296687.5,89006.25,17000,0,0,28637,0,106006.25,77369.25],["А. Давыдов",16,223500,67050,17000,7000,7200,25000,0,99250,74250]]},
+      {y:2025,m:10,l:"Октябрь 2025",p:[["И. Кириллов",15,330413,99123.9,17000,7000,0,0,0,142264.9,142264.9],["А. Плаксина",22,54130.43,16239.13,3695.65,0,0,10582.61,3326,19934.78,6026.17],["А. Давыдов",16,286305,85891.5,17000,7000,7200,25000,0,118091.5,93091.5]]},
+      {y:2025,m:11,l:"Ноябрь 2025",p:[["И. Кириллов",12,157500,47250,17000,7000,35907,0,0,131803,131803],["А. Плаксина",24,267000,80100,17000,0,0,28637,700,97100,67763],["А. Давыдов",16,190000,57000,17000,7000,0,25000,700,82000,56300]]},
+      {y:2025,m:12,l:"Декабрь 2025",p:[["И. Кириллов",10,149000,44700,17000,7000,10200,0,1400,97758,96358],["А. Плаксина",22,238500,71550,17000,0,0,28637,1400,88550,58513],["А. Давыдов",15,172000,51600,17000,7000,0,45000,700,76600,30900]]},
+      {y:2026,m:1,l:"Январь 2026",p:[["И. Кириллов",9,93000,27900,17000,7000,3744,0,700,77888,77188],["А. Плаксина",19,225650,67695,17000,0,0,34565.1,700,84695,49429.9],["А. Давыдов",18,222150,66645,17000,7000,0,25000,700,93645,67945]]},
+      {y:2026,m:2,l:"Февраль 2026",p:[["И. Кириллов",10,178500,53550,17000,7000,9188,0,0,101728,101728],["А. Плаксина",18,213650,64095,17000,0,0,34565.13,700,81095,45829.87],["А. Давыдов",15,204450,61335,17000,7000,0,35000,700,86335,50635]]},
+      {y:2026,m:3,l:"Март 2026",p:[["И. Кириллов",12,184736,55420.8,17000,7000,1728,0,2100,98564.8,96464.8],["А. Плаксина",18,197590,59277,15454,0,0,31273,1400,74731,42058],["А. Давыдов",14,194241,58272.3,17000,7000,0,25000,2100,83272.3,56172.3]]},
+      {y:2026,m:4,l:"Апрель 2026",p:[["И. Кириллов",12,230381,69114.3,17000,7000,464,0,0,107144.3,107144.3],["А. Плаксина",21,164877,49463.1,10818,0,0,21996,0,60281.1,38285.1],["А. Давыдов",15,260977,78293.1,17000,7000,0,27000,0,103293.1,76293.1]]}
+    ];
+
+    const COLORS = ["#0f766e", "#b45309", "#2563eb", "#7c3aed", "#be123c"];
+    const RUB = new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 0 });
+    const NUM = new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 1 });
+    let activeYear = "all";
+    let selectedIndex = DATA.length - 1;
+    let mode = "year";
+
+    const sum = (items, fn) => items.reduce((acc, item) => acc + fn(item), 0);
+    const total = (month, idx) => sum(month.p, row => row[idx] || 0);
+    const filtered = () => DATA.filter(d => activeYear === "all" || d.y === Number(activeYear));
+    const money = value => `${RUB.format(value)} ₽`;
+    const shortMoney = value => value >= 1000000 ? `${NUM.format(value / 1000000)} млн ₽` : `${RUB.format(Math.round(value / 1000))} тыс. ₽`;
+
+    function setup() {
+      document.querySelectorAll("[data-year]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          activeYear = btn.dataset.year;
+          mode = "year";
+          document.querySelectorAll("[data-year]").forEach(b => b.classList.toggle("active", b === btn));
+          selectedIndex = DATA.indexOf(filtered().at(-1));
+          render();
+        });
+      });
+      document.getElementById("monthSelect").addEventListener("change", event => {
+        if (event.target.value === "") {
+          mode = "year";
+          render();
+          return;
+        }
+        mode = "month";
+        selectedIndex = Number(event.target.value);
+        render();
+      });
+      render();
+    }
+
+    function render() {
+      const rows = filtered();
+      const selected = DATA[selectedIndex] || rows.at(-1);
+      selectedIndex = DATA.indexOf(selected);
+      renderMonthOptions(rows, selected);
+      renderKpis(rows, selected);
+      renderLineChart("clientsChart", rows, d => total(d, 1), "#0f766e", "клиентов", { clientScale: true, showPointLabels: true });
+      renderLineChart("revenueChart", rows, d => total(d, 2), "#b45309", "руб.");
+      renderPeople(selected);
+      renderTable(selected);
+      document.getElementById("monthlyTable").classList.toggle("hidden", mode !== "month");
+    }
+
+    function renderMonthOptions(rows, selected) {
+      const select = document.getElementById("monthSelect");
+      const placeholder = `<option value=""${mode === "year" ? " selected" : ""}>Выберите месяц</option>`;
+      const options = rows.map(d => `<option value="${DATA.indexOf(d)}"${mode === "month" && d === selected ? " selected" : ""}>${d.l}</option>`).join("");
+      select.innerHTML = placeholder + options;
+    }
+
+    function renderKpis(rows, selected) {
+      const isMonth = mode === "month";
+      const revenue = isMonth ? total(selected, 2) : sum(rows, d => total(d, 2));
+      const clients = isMonth ? total(selected, 1) : sum(rows, d => total(d, 1)) / rows.length;
+      const cards = [
+        ["Доход агентства", money(revenue), isMonth ? selected.l : `${rows.length} мес. в выбранном периоде`],
+        [isMonth ? "Клиенты" : "Среднее клиентов", NUM.format(clients), isMonth ? "Суммарное количество ведений/разработок" : "Среднее количество в месяц"]
+      ];
+      document.getElementById("kpis").innerHTML = cards.map(([title, value, note]) => `<article class="card kpi"><span>${title}</span><strong>${value}</strong><small>${note}</small></article>`).join("");
+    }
+
+    function renderLineChart(id, rows, accessor, color, suffix, options = {}) {
+      const width = 760, height = 300, pad = {l: 54, r: 18, t: 18, b: 38};
+      const values = rows.map(accessor);
+      const rawMax = Math.max(...values);
+      const rawMin = Math.min(...values);
+      const max = options.clientScale ? Math.ceil(rawMax / 10) * 10 : rawMax * 1.08;
+      const min = options.clientScale ? Math.floor(Math.min(0, rawMin) / 10) * 10 : Math.min(0, rawMin);
+      const x = i => pad.l + (rows.length === 1 ? 0 : i * (width - pad.l - pad.r) / (rows.length - 1));
+      const y = v => height - pad.b - ((v - min) / (max - min || 1)) * (height - pad.t - pad.b);
+      const points = values.map((v, i) => `${x(i)},${y(v)}`).join(" ");
+      const ticks = options.clientScale ? Array.from({ length: Math.floor((max - min) / 10) + 1 }, (_, i) => min + i * 10) : [0, .25, .5, .75, 1].map(t => min + (max - min) * t);
+      const labels = rows.map((d, i) => i % Math.ceil(rows.length / 8) === 0 || i === rows.length - 1 ? {x:x(i), label:monthAxisLabel(d)} : null).filter(Boolean);
+      document.getElementById(id).innerHTML = `
+        <svg viewBox="0 0 ${width} ${height}" role="img" aria-label="${id}">
+          ${ticks.map(v => `<line class="gridline" x1="${pad.l}" x2="${width-pad.r}" y1="${y(v)}" y2="${y(v)}"></line><text class="label" x="8" y="${y(v)+4}">${suffix === "руб." ? shortMoney(v).replace(" ₽","") : Math.round(v)}</text>`).join("")}
+          <polyline class="chart-line" stroke="${color}" points="${points}"></polyline>
+          ${values.map((v, i) => `<circle class="dot" cx="${x(i)}" cy="${y(v)}" r="4" fill="${color}"><title>${rows[i].l}: ${suffix === "руб." ? money(v) : `${NUM.format(v)} ${suffix}`}</title></circle>`).join("")}
+          ${options.showPointLabels ? values.map((v, i) => `<text class="point-label" x="${x(i)}" y="${y(v)-11}" text-anchor="middle">${NUM.format(v)}</text>`).join("") : ""}
+          ${labels.map(item => `<text class="label" x="${item.x}" y="${height-12}" text-anchor="middle">${item.label}</text>`).join("")}
+        </svg>`;
+    }
+
+    function monthAxisLabel(d) {
+      const month = d.l.split(" ")[0].toLowerCase();
+      return activeYear === "all" ? `${month} ${String(d.y).slice(2)}` : month;
+    }
+
+    function renderPeople(month) {
+      document.getElementById("selectedHint").textContent = `${month.l}: ${NUM.format(total(month, 1))} клиентов, ${money(total(month, 2))} дохода агентства.`;
+      document.getElementById("peopleLegend").innerHTML = month.p.map((row, i) => `<span><i style="background:${COLORS[i % COLORS.length]}"></i>${row[0]}</span>`).join("");
+      renderBars("clientBars", month.p, 1, value => NUM.format(value), false);
+      renderBars("revenueBars", month.p, 2, value => shortMoney(value), true);
+    }
+
+    function renderBars(id, rows, idx, formatter, useColor) {
+      const max = Math.max(...rows.map(row => row[idx]), 1);
+      document.getElementById(id).innerHTML = rows.map((row, i) => {
+        const width = Math.max(2, row[idx] / max * 100);
+        const color = useColor ? COLORS[i % COLORS.length] : "var(--accent)";
+        return `<div class="bar-row"><span>${row[0]}</span><div class="track"><div class="fill" style="width:${width}%;background:${color}"></div></div><strong>${formatter(row[idx])}</strong></div>`;
+      }).join("");
+    }
+
+    function renderTable(month) {
+      const rows = [...month.p, ["Сумма", total(month,1), total(month,2), total(month,3), total(month,4), total(month,5), total(month,6), total(month,7), total(month,8), total(month,9), total(month,10)]];
+      document.getElementById("detailRows").innerHTML = rows.map((row, index) => {
+        const isTotal = index === rows.length - 1;
+        return `<tr${isTotal ? ' style="font-weight:700;background:#fbfcfd"' : ""}>
+          <td>${row[0]}</td>
+          <td>${NUM.format(row[1])}</td>
+          <td>${money(row[2])}</td>
+          <td>${money(row[3])}</td>
+          <td>${money(row[4])}</td>
+          <td>${money(row[5])}</td>
+          <td>${money(row[6])}</td>
+          <td>${money(row[7])}</td>
+          <td>${money(row[8])}</td>
+          <td>${money(row[9])}</td>
+          <td class="${row[10] < 0 ? "negative" : "positive"}">${money(row[10])}</td>
+        </tr>`;
+      }).join("");
+    }
+
+    setup();
+  </script>
+</body>
+</html>
