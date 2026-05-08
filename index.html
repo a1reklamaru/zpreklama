@@ -58,6 +58,17 @@
       line-height: 1.55;
     }
 
+    .source-link {
+      display: inline-block;
+      margin-top: 10px;
+      color: var(--accent);
+      font-size: 15px;
+      font-weight: 600;
+      text-decoration: none;
+    }
+
+    .source-link:hover { text-decoration: underline; }
+
     .controls {
       display: flex;
       gap: 10px;
@@ -288,6 +299,7 @@
       <div>
         <h1>ЗП отдела рекламы</h1>
         <p class="subtitle">Динамика количества клиентов, дохода от ведения/разработок и выплат по менеджерам. Данные взяты из месячных листов Google Sheets, период: январь 2024 - апрель 2026.</p>
+        <a class="source-link" href="https://docs.google.com/spreadsheets/d/14j1cVXDZoAP9wUugylQOCCeoQRd3LVOtBVbgaxS8aeM/" target="_blank" rel="noopener">Ссылка на Google таблицу</a>
       </div>
       <div class="controls" aria-label="Фильтры">
         <button type="button" data-year="all" class="active">Все годы</button>
